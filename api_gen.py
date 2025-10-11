@@ -84,9 +84,13 @@ def create_legacy_directory(package_dir):
         for fname in fnames:
             if fname.endswith(".py"):
                 legacy_fpath = os.path.join(root, fname)
-                tf_keras_root = root.replace("/_legacy", "/_tf_keras/keras")
+                tf_keras_root = root.replace(
+                    os.path.join(os.path.sep, "_legacy"),
+                    os.path.join(os.path.sep, "_tf_keras", "keras"),
+                )
                 core_api_fpath = os.path.join(
-                    root.replace("/_legacy", ""), fname
+                    root.replace(os.path.join(os.path.sep, "_legacy"), ""),
+                    fname,
                 )
                 if not os.path.exists(tf_keras_root):
                     os.makedirs(tf_keras_root)
@@ -125,7 +129,7 @@ def create_legacy_directory(package_dir):
                             r"\n",
                             core_api_contents,
                         )
-                    legacy_contents = core_api_contents + "\n" + legacy_contents
+                    legacy_contents = f"{core_api_contents}\n{legacy_contents}"
                 with open(tf_keras_fpath, "w") as f:
                     f.write(legacy_contents)
 
@@ -152,7 +156,16 @@ def build():
     try:
         os.chdir(build_dir)
         open(build_api_init_fname, "w").close()
-        namex.generate_api_files("keras", code_directory="src")
+        namex.generate_api_files(
+            "keras",
+            code_directory="src",
+            exclude_directories=[
+                os.path.join("src", "backend", "jax"),
+                os.path.join("src", "backend", "openvino"),
+                os.path.join("src", "backend", "tensorflow"),
+                os.path.join("src", "backend", "torch"),
+            ],
+        )
         # Add __version__ to `api/`.
         export_version_string(build_api_init_fname)
         # Creates `_tf_keras` with full keras API
